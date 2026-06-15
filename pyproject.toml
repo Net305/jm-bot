@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "jmrobot"
+version = "0.1.0"
+description = "QQ group bot for downloading JM albums and uploading PDF files."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "img2pdf>=0.5.1",
+    "jmcomic>=2.5.36",
+    "pikepdf>=8.0.0",
+    "python-dotenv>=1.0.0",
+    "PyYAML>=6.0.0",
+    "websockets>=12.0,<13.0",
+]
+
+[project.scripts]
+jmrobot = "jmrobot.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

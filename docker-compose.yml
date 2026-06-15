@@ -1,0 +1,46 @@
+services:
+  bot:
+    build: .
+    container_name: jmrobot-bot
+    restart: unless-stopped
+    environment:
+      BOT_HOST: 0.0.0.0
+      BOT_PORT: ${BOT_PORT:-8080}
+      BOT_ALIASES: ${BOT_ALIASES:-}
+      ONEBOT_WS_PATH: ${ONEBOT_WS_PATH:-/onebot/v11/ws}
+      ONEBOT_ACCESS_TOKEN: ${ONEBOT_ACCESS_TOKEN:-}
+      JM_DOWNLOAD_DIR: /app/storage/downloads
+      JM_ZIP_DIR: /app/storage/zips
+      JM_WORK_DIR: /app/storage/work
+      ONEBOT_UPLOAD_DIR: /app/storage/zips
+      JM_CLIENT_IMPL: ${JM_CLIENT_IMPL:-api}
+      JM_PROXY: ${JM_PROXY:-}
+      JM_AVS_COOKIE: ${JM_AVS_COOKIE:-}
+      JM_IMAGE_THREADS: ${JM_IMAGE_THREADS:-16}
+      JM_PHOTO_THREADS: ${JM_PHOTO_THREADS:-4}
+      JM_DOWNLOAD_CONCURRENCY: ${JM_DOWNLOAD_CONCURRENCY:-1}
+      JM_DELETE_IMAGES_AFTER_PDF: ${JM_DELETE_IMAGES_AFTER_PDF:-true}
+      JM_PDF_PASSWORD: ${JM_PDF_PASSWORD:-jm}
+    volumes:
+      - ./storage:/app/storage
+
+  napcat:
+    image: mlikiowa/napcat-docker:latest
+    container_name: jmrobot-napcat
+    restart: unless-stopped
+    depends_on:
+      - bot
+    environment:
+      ACCOUNT: ${QQ_ACCOUNT:-}
+      NAPCAT_UID: ${NAPCAT_UID:-0}
+      NAPCAT_GID: ${NAPCAT_GID:-0}
+      TZ: ${TZ:-Asia/Shanghai}
+    ports:
+      - "6099:6099"
+      - "3000:3000"
+      - "3001:3001"
+    volumes:
+      - ./napcat/QQ:/app/.config/QQ
+      - ./napcat/config:/app/napcat/config
+      - ./napcat/cache:/app/napcat/cache
+      - ./storage/zips:/app/storage/zips:ro

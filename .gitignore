@@ -1,0 +1,20 @@
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Local requirement notes may contain account credentials.
+仓库文档.md
+
+storage/downloads/
+storage/work/
+storage/zips/*
+!storage/zips/.gitkeep
+
+napcat/

@@ -31,6 +31,13 @@ class AlbumPackage:
     title: str | None = None
 
 
+@dataclass(frozen=True)
+class AlbumSearchResult:
+    query: str
+    album_id: str
+    title: str | None = None
+
+
 class JmAlbumDownloader:
     def __init__(self, config: Config) -> None:
         self._config = config
@@ -47,6 +54,12 @@ class JmAlbumDownloader:
                 if self._legacy_zip_path(album_id).exists():
                     return await asyncio.to_thread(self._convert_legacy_zip_to_pdf, album_id)
                 return await asyncio.to_thread(self._download_and_pdf, album_id)
+
+    async def search_first_album(self, query: str) -> AlbumSearchResult:
+        normalized_query = query.strip()
+        if not normalized_query:
+            raise ValueError("search query is empty")
+        return await asyncio.to_thread(self._search_first_album, normalized_query)
 
     def _cached_package(self, album_id: str) -> AlbumPackage | None:
         pdf_path = self._pdf_path(album_id)
@@ -110,6 +123,28 @@ class JmAlbumDownloader:
         self._write_metadata(album_id, title=title, upload_name=upload_name)
         logger.info("created %s", pdf_path)
         return AlbumPackage(album_id=album_id, path=pdf_path, upload_name=upload_name, title=title)
+
+    def _search_first_album(self, query: str) -> AlbumSearchResult:
+        import jmcomic
+
+        option_file = self._write_option_file(f"search-{uuid.uuid4().hex}", self._config.jm_work_dir / "search")
+        logger.info("searching JM albums query=%r", query)
+
+        try:
+            option = jmcomic.create_option_by_file(str(option_file))
+            client = option.build_jm_client()
+            page = client.search_site(query, page=1)
+        finally:
+            option_file.unlink(missing_ok=True)
+
+        item = next(page.iter_id_title(), None)
+        if item is None:
+            raise RuntimeError(f"No JM search results for: {query}")
+
+        album_id, title = item
+        result = AlbumSearchResult(query=query, album_id=str(album_id), title=str(title) if title else None)
+        logger.info("JM search query=%r matched JM%s title=%r", query, result.album_id, result.title)
+        return result
 
     def _convert_legacy_zip_to_pdf(self, album_id: str) -> AlbumPackage:
         zip_path = self._legacy_zip_path(album_id)

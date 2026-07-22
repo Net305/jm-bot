@@ -4,8 +4,42 @@
 
 - QQ 协议端：NapCat，使用 OneBot v11 反向 WebSocket 接入。
 - 业务机器人：Python 服务，监听所有已加入群聊。
-- 触发方式：群里 `@机器人 /jm 438696`。
+- 触发方式：群里 `@机器人 /jm 438696`，也可以用 `@机器人 /jm 关键词` 搜索并下载第一个匹配结果。
 - 行为：下载对应 JM 漫画，按章节和页码顺序合成加密 PDF，然后上传为群文件。
+
+## Windows 本机启动
+
+当前 Windows 部署使用本机 Python 和 NapCat Node，不依赖 Docker。目录结构如下：
+
+```text
+bot/
+├─ jm-bot/
+└─ napcat-node/
+```
+
+1. 在 PowerShell 中准备 Python 环境：
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .
+Copy-Item .env.example .env
+```
+
+2. 在 `.env` 中填写 `QQ_ACCOUNT` 等本机配置。账号密码不要写进仓库；NapCat 的登录态由其本地配置目录保存。
+
+3. 将 NapCat 的 OneBot v11 反向 WebSocket 配置为：
+
+```text
+ws://127.0.0.1:8080/onebot/v11/ws
+```
+
+4. 启动两个进程：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\start-all.ps1
+```
+
+也可以分别运行 `scripts/start-bot.ps1` 和 `scripts/start-napcat.ps1`。需要开机启动时，可在 Windows 任务计划程序中分别调用这两个脚本；日志写入 `logs/`。
 
 ## Docker 启动
 

@@ -1,10 +1,22 @@
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from typing import Any
 
 
-JM_COMMAND_RE = re.compile(r"^/?jm\s*([0-9]{1,12})\b", re.IGNORECASE)
+JM_ID_RE = re.compile(r"^[0-9]{1,12}$")
+JM_COMMAND_RE = re.compile(r"^/?jm(?:\s+|(?=[0-9]))(?P<argument>.+?)\s*$", re.IGNORECASE)
+
+
+@dataclass(frozen=True)
+class JmCommand:
+    album_id: str | None = None
+    search_query: str | None = None
+
+    @property
+    def is_search(self) -> bool:
+        return self.search_query is not None
 
 
 def parse_jm_command(
@@ -13,26 +25,46 @@ def parse_jm_command(
     self_id: str,
     bot_aliases: tuple[str, ...] = (),
 ) -> str | None:
+    command = parse_jm_request(message, raw_message, self_id, bot_aliases)
+    if command is None:
+        return None
+    return command.album_id
+
+
+def parse_jm_request(
+    message: Any,
+    raw_message: str,
+    self_id: str,
+    bot_aliases: tuple[str, ...] = (),
+) -> JmCommand | None:
     text = _plain_text_without_mentions(message, raw_message, self_id).strip()
     if _mentions_self(message, raw_message, self_id):
-        return _parse_album_id(text)
+        return _parse_command(text)
 
     text = _strip_alias_mention(text, bot_aliases)
     if text is None:
         return None
-    return _parse_album_id(text.strip())
+    return _parse_command(text.strip())
 
 
 def contains_jm_command(message: Any, raw_message: str) -> bool:
     text = _plain_text_without_mentions(message, raw_message, "").strip()
-    return "/jm" in text.lower() or re.search(r"\bjm\s*[0-9]{1,12}\b", text, re.IGNORECASE) is not None
+    return "/jm" in text.lower() or re.search(r"\bjm(?:\s+|[0-9])", text, re.IGNORECASE) is not None
 
 
-def _parse_album_id(text: str) -> str | None:
+def _parse_command(text: str) -> JmCommand | None:
     match = JM_COMMAND_RE.search(text)
     if match is None:
         return None
-    return match.group(1)
+
+    argument = match.group("argument").strip()
+    if not argument:
+        return None
+
+    if JM_ID_RE.fullmatch(argument):
+        return JmCommand(album_id=argument)
+
+    return JmCommand(search_query=argument)
 
 
 def cq_at(user_id: int) -> str:

@@ -1,4 +1,4 @@
-from jmrobot.message import parse_jm_command
+from jmrobot.message import parse_jm_command, parse_jm_request
 
 
 def test_parse_jm_command_from_segment_message() -> None:
@@ -29,3 +29,26 @@ def test_parse_jm_command_from_alias_text_mention() -> None:
     message = [{"type": "text", "data": {"text": "@conna   /jm 438691"}}]
 
     assert parse_jm_command(message, "", "12345", bot_aliases=("conna",)) == "438691"
+
+
+def test_parse_jm_search_from_segment_message() -> None:
+    message = [
+        {"type": "at", "data": {"qq": "12345"}},
+        {"type": "text", "data": {"text": " /jm some title"}},
+    ]
+
+    command = parse_jm_request(message, "", "12345")
+
+    assert command is not None
+    assert command.album_id is None
+    assert command.search_query == "some title"
+
+
+def test_parse_jm_search_from_alias_text_mention() -> None:
+    message = [{"type": "text", "data": {"text": "@conna   /jm some title"}}]
+
+    command = parse_jm_request(message, "", "12345", bot_aliases=("conna",))
+
+    assert command is not None
+    assert command.album_id is None
+    assert command.search_query == "some title"

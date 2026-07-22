@@ -7,7 +7,7 @@
 
 ## 部署方案
 
-两种方案都可用：Docker Compose 便于迁移，源码部署便于直接查看和管理进程。不要把 QQ 密码写入 `.env`；首次登录在 NapCat WebUI 中扫码完成。
+两种方案都可用：Docker Compose 便于迁移，源码部署便于直接查看和管理进程。首次登录在 NapCat WebUI 中扫码完成。
 
 ## 方案一：Docker Compose
 
